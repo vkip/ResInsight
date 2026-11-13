@@ -739,8 +739,10 @@ std::expected<std::vector<LgrInfo>, QString>
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RicWellLgrTools::RefinedBox>
-    RicWellLgrTools::wellRingBoxes( const CellSet& pathCells, const RingSettings& settings, const std::array<size_t, 3>& gridCellCount )
+std::vector<RicWellLgrTools::RefinedBox> RicWellLgrTools::wellRingBoxes( const CellSet&                                    pathCells,
+                                                                         const RingSettings&                               settings,
+                                                                         const std::array<size_t, 3>&                      gridCellCount,
+                                                                         const std::function<bool( const caf::VecIjk0& )>& isRefinable )
 {
     std::vector<RefinedBox> boxes;
     const int               lateralRings  = std::max( settings.layers[0], settings.layers[1] );
@@ -785,6 +787,16 @@ std::vector<RicWellLgrTools::RefinedBox>
                 }
             }
         }
+    }
+
+    if ( isRefinable )
+    {
+        for ( int k = lo[2]; k <= hi[2]; ++k )
+            for ( int j = lo[1]; j <= hi[1]; ++j )
+                for ( int i = lo[0]; i <= hi[0]; ++i )
+                {
+                    if ( !isRefinable( caf::VecIjk0( i, j, k ) ) ) factors[index( i, j, k )] = { 0, 0, 0 };
+                }
     }
 
     // Boxes of equal refinement, grown along I, then J, then K
@@ -892,42 +904,19 @@ std::expected<std::vector<LgrInfo>, QString> RicWellLgrTools::buildWellRefinemen
     const CellSet pathCells = perforatedPathCells( eclipseCase, wellPath );
     if ( pathCells.empty() ) return std::unexpected( QString( "The well path '%1' has no perforated cells." ).arg( wellPath.name() ) );
 
-    auto boxes = wellRingBoxes( pathCells, settings.rings, { mainGrid.cellCountI(), mainGrid.cellCountJ(), mainGrid.cellCountK() } );
-    if ( boxes.empty() ) return std::unexpected( "The settings refine no cells." );
-
     const RigActiveCellInfo* activeCells = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
 
-    // A refinement of the entire column covers the layers with active cells in the refined columns, leaving out
-    // the inactive layers between them
+    // A refinement of the entire column refines only its active cells: the boxes are made of active cells alone
+    std::function<bool( const caf::VecIjk0& )> isRefinable;
     if ( settings.rings.fullColumn && activeCells )
     {
-        std::vector<bool> activeLayer( mainGrid.cellCountK(), false );
-        for ( const auto& box : boxes )
-            for ( size_t k = box.min.k(); k <= box.max.k(); ++k )
-                for ( size_t j = box.min.j(); j <= box.max.j() && !activeLayer[k]; ++j )
-                    for ( size_t i = box.min.i(); i <= box.max.i() && !activeLayer[k]; ++i )
-                    {
-                        if ( activeCells->isActive( ReservoirCellIndex( mainGrid.cellIndexFromIJK( i, j, k ) ) ) ) activeLayer[k] = true;
-                    }
-
-        std::vector<RefinedBox> split;
-        for ( const auto& box : boxes )
-        {
-            for ( size_t k = box.min.k(); k <= box.max.k(); ++k )
-            {
-                if ( !activeLayer[k] ) continue;
-                size_t last = k;
-                while ( last + 1 <= box.max.k() && activeLayer[last + 1] )
-                    ++last;
-                RefinedBox part = box;
-                part.min        = caf::VecIjk0( box.min.i(), box.min.j(), k );
-                part.max        = caf::VecIjk0( box.max.i(), box.max.j(), last );
-                split.push_back( part );
-                k = last;
-            }
-        }
-        boxes = std::move( split );
+        isRefinable = [&]( const caf::VecIjk0& c )
+        { return activeCells->isActive( ReservoirCellIndex( mainGrid.cellIndexFromIJK( c.i(), c.j(), c.k() ) ) ); };
     }
+
+    auto boxes =
+        wellRingBoxes( pathCells, settings.rings, { mainGrid.cellCountI(), mainGrid.cellCountJ(), mainGrid.cellCountK() }, isRefinable );
+    if ( boxes.empty() ) return std::unexpected( "The settings refine no cells." );
 
     // Boxes without active cells are left out, as a simulator cannot refine them (OPM Flow stops with an error)
     if ( activeCells )

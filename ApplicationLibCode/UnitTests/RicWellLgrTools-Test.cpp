@@ -331,6 +331,27 @@ TEST( RicWellLgrToolsTest, WellRingBoxes )
         EXPECT_EQ( box.min.k(), 0u );
         EXPECT_EQ( box.max.k(), 7u );
     }
+
+    // Cells that cannot be refined (inactive) are in no box, and the others keep their refinement
+    const auto inactive = []( const caf::VecIjk0& c ) { return c.k() >= 6 || ( c.i() == 9 && c.j() == 10 && c.k() == 3 ); };
+    const auto active = RicWellLgrTools::wellRingBoxes( path, column, { 20, 20, 8 }, [&]( const caf::VecIjk0& c ) { return !inactive( c ); } );
+    EXPECT_EQ( boxFactors( active, 10, 10, 0 ), F( { 9, 9, 2 } ) );
+    EXPECT_EQ( boxFactors( active, 10, 10, 5 ), F( { 9, 9, 2 } ) );
+    EXPECT_EQ( boxFactors( active, 10, 10, 6 ), F( { 0, 0, 0 } ) );
+    EXPECT_EQ( boxFactors( active, 9, 10, 3 ), F( { 0, 0, 0 } ) );
+    EXPECT_EQ( boxFactors( active, 9, 10, 2 ), F( { 6, 6, 2 } ) );
+    size_t refinedCells = 0;
+    for ( const auto& box : active )
+    {
+        for ( size_t k = box.min.k(); k <= box.max.k(); ++k )
+            for ( size_t j = box.min.j(); j <= box.max.j(); ++j )
+                for ( size_t i = box.min.i(); i <= box.max.i(); ++i )
+                {
+                    EXPECT_FALSE( inactive( caf::VecIjk0( i, j, k ) ) );
+                    ++refinedCells;
+                }
+    }
+    EXPECT_EQ( refinedCells, 25u * 6u - 1u );
 }
 
 //--------------------------------------------------------------------------------------------------

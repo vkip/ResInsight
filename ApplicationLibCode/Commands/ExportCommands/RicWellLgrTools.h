@@ -27,6 +27,7 @@
 
 #include <array>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <set>
 #include <tuple>
@@ -113,7 +114,8 @@ LgrInfo                          lgrInfoFromTemporaryLgr( const RigMainGrid& mai
 // Refinement in rings around the cells of a well path, per direction (I, J, K): the path cells are refined
 // refinement * layers times, the ring around them refinement * (layers - 1) times, and so on, laterally in
 // rings of cells around the path cells in the same layer, vertically in layers above and below them. With
-// fullColumn, every layer of the refined columns is refined refinement[2] times vertically instead.
+// fullColumn, the whole column is refined refinement[2] times vertically instead; createWellRefinement() then
+// refines only its active cells.
 struct RingSettings
 {
     std::array<int, 3> refinement = { 3, 3, 1 };
@@ -128,8 +130,12 @@ struct RefinedBox
     std::array<int, 3> factors;
 };
 
-// The refined cells around the path cells, as boxes of equal refinement covering them
-std::vector<RefinedBox> wellRingBoxes( const CellSet& pathCells, const RingSettings& settings, const std::array<size_t, 3>& gridCellCount );
+// The refined cells around the path cells, as boxes of equal refinement covering them. Cells for which isRefinable is
+// given and returns false are left unrefined, so that no box holds them.
+std::vector<RefinedBox> wellRingBoxes( const CellSet&                                    pathCells,
+                                       const RingSettings&                               settings,
+                                       const std::array<size_t, 3>&                      gridCellCount,
+                                       const std::function<bool( const caf::VecIjk0& )>& isRefinable = {} );
 
 // Main grid cells along the well path from the start of its first perforation to the end of its last
 CellSet perforatedPathCells( RimEclipseCase& eclipseCase, const RimWellPath& wellPath );

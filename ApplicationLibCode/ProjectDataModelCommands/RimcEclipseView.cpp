@@ -439,7 +439,7 @@ RimEclipseView_createWellRefinement::RimEclipseView_createWellRefinement( caf::P
                         "Create the approximate well path of a simulation well and amalgamated LGRs around its perforated part, as "
                         "Well Refinements of the view. The path cells are refined refinement * layers times laterally, the ring of "
                         "cells around them refinement * (layers - 1) times, and so on; vertically likewise in layers above and below, "
-                        "or, with full_column, refinement_z times in every layer of the refined columns that has active cells. "
+                        "or, with full_column, refinement_z times in the whole column, refining its active cells only. "
                         "Previous Well Refinements of the well are replaced." );
 
     CAF_PDM_InitScriptableField( &m_wellName, "WellName", QString(), "Well Name", "", "", "Name of the simulation well" );
@@ -465,7 +465,7 @@ RimEclipseView_createWellRefinement::RimEclipseView_createWellRefinement( caf::P
                                  "Full Column",
                                  "",
                                  "",
-                                 "Refine every layer of the refined columns that has active cells refinement_z times, instead of "
+                                 "Refine the active cells of the whole column refinement_z times, instead of "
                                  "layers_z layers around the well" );
 }
 

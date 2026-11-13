@@ -72,7 +72,8 @@ RimWellRefinementRegion::RimWellRefinementRegion()
     CAF_PDM_InitScriptableField( &m_layersZ, "LayersZ", 1, "Z Layers" );
     CAF_PDM_InitScriptableField( &m_fullColumn, "FullColumn", false, "Entire Column" );
     m_fullColumn.uiCapability()->setUiToolTip(
-        "Refine every layer of the refined columns that has active cells by the Z refinement, instead of layers around the well" );
+        "Refine the whole column of the refined cells by the Z refinement, instead of layers around the well. Only the active "
+        "cells of the column are refined" );
 
     CAF_PDM_InitScriptableField( &m_boxes,
                                  "Boxes",
