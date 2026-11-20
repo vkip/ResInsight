@@ -232,19 +232,11 @@ void RimSurfaceInView::loadDataAndUpdate( int timeStep )
     if ( surface() )
     {
         surface()->loadDataIfRequired();
-        surface()->loadSurfaceDataForTimeStep( timeStep );
 
-        if ( surface()->surfaceData() )
-        {
-            auto ownerView = firstAncestorOrThisOfTypeAsserted<Rim3dView>();
-            if ( ownerView->timeStepCount() != surface()->timeStepCount() )
-            {
-                QString message = QString( "Surface has different number of time steps. Expected %1, but found %2." )
-                                      .arg( ownerView->timeStepCount() )
-                                      .arg( surface()->timeStepCount() );
-                RiaLogging::warning( message.toStdString() );
-            }
-        }
+        auto ownerView    = firstAncestorOrThisOfTypeAsserted<Rim3dView>();
+        int  surfaceIndex = surface()->timeStepIndexForView( ownerView, timeStep );
+        surface()->loadSurfaceDataForTimeStep( surfaceIndex );
+        timeStep = surfaceIndex;
 
         if ( surface()->surfaceData() && surface()->surfaceData()->propertyNames().empty() )
         {
