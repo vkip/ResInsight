@@ -83,3 +83,16 @@ public:
 private:
     caf::PdmPtrField<RimFormationNames*> m_formationNames;
 };
+
+//==================================================================================================
+/// Close the case and its views, as Close in the project tree does, without asking
+//==================================================================================================
+class RimcCase_close : public caf::PdmVoidObjectMethod
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    RimcCase_close( caf::PdmObjectHandle* self );
+
+    std::expected<caf::PdmObjectHandle*, QString> execute() override;
+};

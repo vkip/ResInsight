@@ -21,6 +21,8 @@
 #include "RiaApplication.h"
 #include "RiaProjectModifier.h"
 
+#include "RicCloseCaseFeature.h"
+
 #include "Formations/RimFormationNames.h"
 #include "Rim3dView.h"
 #include "RimCase.h"
@@ -210,5 +212,28 @@ std::expected<caf::PdmObjectHandle*, QString> RimCase_setFormationNames::execute
     rimCase->updateFormationNamesData();
     rimCase->updateConnectedEditors();
 
+    return nullptr;
+}
+
+CAF_PDM_OBJECT_METHOD_SOURCE_INIT( RimCase, RimcCase_close, "close" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimcCase_close::RimcCase_close( caf::PdmObjectHandle* self )
+    : caf::PdmVoidObjectMethod( self )
+{
+    CAF_PDM_InitObject( "Close Case", "", "", "Close the case and its views" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<caf::PdmObjectHandle*, QString> RimcCase_close::execute()
+{
+    auto rimCase = self<RimCase>();
+    if ( !rimCase ) return std::unexpected( "Unable to get case." );
+
+    RicCloseCaseFeature::closeCase( rimCase );
     return nullptr;
 }
