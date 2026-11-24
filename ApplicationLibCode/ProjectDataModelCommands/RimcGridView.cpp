@@ -32,6 +32,7 @@
 #include "RimGeoMechCase.h"
 #include "RimGeoMechView.h"
 #include "RimGridView.h"
+#include "RimViewLinker.h"
 #include "Surfaces/RimSurface.h"
 #include "Surfaces/RimSurfaceInViewCollection.h"
 
@@ -312,6 +313,7 @@ std::expected<caf::PdmObjectHandle*, QString> Rim3dView_setTimeStep::execute()
 
     view->setCurrentTimeStepAndUpdate( m_timeStep() );
     view->createDisplayModelAndRedraw();
+    if ( auto* viewLinker = view->assosiatedViewLinker() ) viewLinker->updateTimeStep( view, m_timeStep() );
 
     return nullptr;
 }
